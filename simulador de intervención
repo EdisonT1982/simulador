@@ -1,0 +1,404 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#123b5d">
+<title>Simulador de Investigación UNEMI</title>
+<style>
+:root{--blue:#123b5d;--blue2:#1c527b;--bg:#f2f5f8;--text:#243447;--green:#218653;--red:#c43d45;--border:#dce3ea}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
+.container{max-width:850px;margin:20px auto}
+header{background:linear-gradient(135deg,var(--blue),var(--blue2));color:white;padding:28px 20px;border-radius:16px;text-align:center}
+header h1{margin:0 0 10px;font-size:26px}
+header p{margin:6px 0;line-height:1.5}
+.panel{background:white;padding:24px;margin-top:18px;border-radius:14px;box-shadow:0 4px 16px #0000000c}
+.info{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;color:#526273;font-size:14px}
+.progress{height:9px;background:#e6ebf0;border-radius:20px;overflow:hidden;margin-bottom:23px}
+.bar{height:100%;width:0;background:var(--blue2);transition:width .3s}
+.question{font-size:20px;line-height:1.5;font-weight:bold;margin-bottom:20px}
+.options{display:grid;gap:11px}
+.option{width:100%;text-align:left;padding:15px;border:2px solid var(--border);border-radius:10px;background:white;color:var(--text);font-size:16px;cursor:pointer}
+.option:hover:not(:disabled){border-color:var(--blue2);background:#f2f7fb}
+.option.correct{border-color:var(--green);background:#e9f7ef;color:#145c36}
+.option.incorrect{border-color:var(--red);background:#fff0f0;color:#9d252d}
+.option:disabled{cursor:default}
+.feedback{display:none;margin-top:19px;padding:16px;border-radius:10px;line-height:1.6}
+.feedback.correct{display:block;background:#e9f7ef;border-left:5px solid var(--green)}
+.feedback.incorrect{display:block;background:#fff0f0;border-left:5px solid var(--red)}
+.buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.action{border:0;background:var(--blue);color:white;padding:13px 19px;border-radius:9px;cursor:pointer;font-size:15px;font-weight:bold}
+.action:hover{background:var(--blue2)}
+.secondary{background:#64748b}
+.action:disabled{opacity:.45;cursor:not-allowed}
+.hidden{display:none!important}
+.center{text-align:center}
+.score{font-size:44px;color:var(--blue);font-weight:bold;margin:15px 0}
+.review-item{padding:16px 0;border-bottom:1px solid var(--border);line-height:1.6}
+.good{color:var(--green);font-weight:bold}
+.bad{color:var(--red);font-weight:bold}
+.small{font-size:13px;color:#64748b;line-height:1.5}
+footer{text-align:center;color:#64748b;font-size:13px;margin:22px 0;line-height:1.6}
+@media(max-width:600px){body{padding:9px}.container{margin:8px auto}header h1{font-size:22px}.panel{padding:17px}.question{font-size:18px}.option{font-size:15px}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+<h1>SIMULADOR DE INVESTIGACIÓN</h1>
+<p><strong>UNEMI – Universidad Estatal de Milagro</strong></p>
+<p>Trabajo Social | Segundo semestre</p>
+<p>Período académico: agosto – diciembre 2026</p>
+</header>
+
+<section class="panel" id="inicio">
+<h2>Preparación académica</h2>
+<p>Practica los principales contenidos de metodología de la investigación mediante preguntas de opción múltiple y retroalimentación inmediata.</p>
+<p><strong>Preguntas:</strong> 30</p>
+<p><strong>Modalidad:</strong> aprendizaje con explicación de las respuestas.</p>
+<p><strong>Orden:</strong> aleatorio en cada intento.</p>
+<p class="small">Material de práctica elaborado a partir de los temas y preguntas trabajados en esta asignatura. No constituye un cuestionario oficial de UNEMI.</p>
+<div class="buttons">
+<button class="action" onclick="iniciar()">Comenzar simulador</button>
+</div>
+</section>
+
+<section class="panel hidden" id="juego">
+<div class="info">
+<span id="contador">Pregunta 1 de 30</span>
+<span id="aciertos">Aciertos: 0</span>
+</div>
+<div class="progress"><div class="bar" id="barra"></div></div>
+<div class="question" id="pregunta"></div>
+<div class="options" id="opciones"></div>
+<div class="feedback" id="feedback"></div>
+<div class="buttons">
+<button class="action" id="siguiente" onclick="avanzar()" disabled>Siguiente pregunta</button>
+<button class="action secondary" onclick="confirmarSalida()">Finalizar intento</button>
+</div>
+</section>
+
+<section class="panel hidden" id="resultado">
+<div class="center">
+<h2>Resultados del simulador</h2>
+<div class="score" id="nota"></div>
+<h3 id="mensaje"></h3>
+<p id="resumen"></p>
+</div>
+<div class="buttons">
+<button class="action" onclick="mostrarRevision()">Revisar respuestas</button>
+<button class="action secondary" onclick="iniciar()">Nuevo intento aleatorio</button>
+</div>
+<div id="revision" class="hidden"></div>
+</section>
+
+<footer>
+Material de práctica académica | UNEMI | Trabajo Social | 2026
+</footer>
+</div>
+
+<script>
+const banco = [
+{
+q:"¿Cuáles son los elementos fundamentales del planteamiento del problema de investigación?",
+o:["Definición y delimitación del problema, preguntas de investigación, objetivos y justificación.","Únicamente las conclusiones y recomendaciones.","Solamente las variables dependientes e independientes.","Las referencias bibliográficas y los anexos."],
+a:0,e:"El planteamiento presenta y delimita la situación que se investigará, formula las preguntas, establece los objetivos y justifica la importancia del estudio."
+},
+{
+q:"¿Cómo se entiende el marco teórico dentro de una investigación?",
+o:["Como una lista de opiniones personales del investigador.","Como el conjunto de antecedentes y fundamentos conceptuales que orientan la investigación.","Como el resultado final de la investigación.","Como una descripción exclusiva de los instrumentos de recolección."],
+a:1,e:"El marco teórico reúne antecedentes, conceptos y aportes científicos que permiten comprender el problema y fundamentar el estudio."
+},
+{
+q:"¿Qué representa una variable independiente en un modelo explicativo?",
+o:["La consecuencia que se pretende medir.","La conclusión definitiva del estudio.","El factor que se considera explicativo o antecedente de otra variable.","El conjunto de participantes."],
+a:2,e:"En un modelo explicativo, la variable independiente se considera un factor que puede influir en otra variable. La relación debe justificarse según el diseño de investigación."
+},
+{
+q:"¿Qué función cumplen los objetivos de investigación?",
+o:["Reemplazar la formulación del problema.","Orientar sobre los resultados que se pretenden alcanzar.","Presentar exclusivamente las conclusiones.","Eliminar la necesidad de utilizar metodología."],
+a:1,e:"Los objetivos expresan los propósitos del estudio y orientan las actividades necesarias para alcanzar los resultados esperados."
+},
+{
+q:"¿Cómo se clasifican las variables según su relación de dependencia?",
+o:["Nominales, ordinales y cardinales.","Primarias, secundarias y terciarias.","Independientes, dependientes e intervinientes.","Documentales, bibliográficas y estadísticas."],
+a:2,e:"Esta clasificación distingue variables independientes, dependientes e intervinientes, de acuerdo con el papel que desempeñan en el análisis."
+},
+{
+q:"¿Cuáles son las tres medidas de tendencia central más utilizadas?",
+o:["Rango, varianza y desviación estándar.","Media, mediana y moda.","Frecuencia, porcentaje y amplitud.","Correlación, regresión y distribución."],
+a:1,e:"La media es el promedio; la mediana es el valor central de los datos ordenados; y la moda es el valor que aparece con mayor frecuencia."
+},
+{
+q:"¿Qué ocurre cuando un usuario sigue un perfil de investigador en Google Académico?",
+o:["Obtiene automáticamente un título académico.","Puede recibir alertas sobre nuevas publicaciones y citas asociadas al perfil.","Accede a todos los artículos de pago sin restricciones.","Modifica las publicaciones del investigador."],
+a:1,e:"Seguir un perfil permite recibir notificaciones sobre nuevas publicaciones o citas, según las alertas configuradas."
+},
+{
+q:"Cuando el marco teórico se estructura mediante un índice de contenidos, ¿con qué elementos debe guardar relación?",
+o:["Con las variables y los conceptos centrales de la investigación.","Con los datos personales del investigador.","Con el número de páginas del documento.","Con las conclusiones antes de realizar el estudio."],
+a:0,e:"La estructura del marco teórico debe organizarse en torno al problema, las variables y los conceptos relevantes para fundamentar la investigación."
+},
+{
+q:"¿Qué representan los objetivos de una investigación?",
+o:["Las metas, fines y propósitos que busca alcanzar el estudio.","Las opiniones personales de los participantes.","Los resultados que necesariamente deben confirmarse.","Las referencias utilizadas en el documento."],
+a:0,e:"Los objetivos expresan aquello que el investigador pretende lograr mediante el desarrollo del estudio."
+},
+{
+q:"¿Cuál es uno de los propósitos principales de las bases de datos científicas?",
+o:["Reemplazar el trabajo de investigación.","Reunir y facilitar el acceso a producción bibliográfica de un área del conocimiento.","Publicar exclusivamente opiniones personales.","Eliminar la necesidad de citar las fuentes."],
+a:1,e:"Las bases de datos científicas permiten localizar, consultar y recuperar publicaciones académicas relevantes para una investigación."
+},
+{
+q:"¿Para qué sirve la estrella que aparece junto a determinados resultados en Google Académico?",
+o:["Para denunciar una publicación.","Para guardar el resultado en la biblioteca del usuario.","Para convertir el artículo en PDF.","Para comprobar que el artículo es de acceso abierto."],
+a:1,e:"La opción de guardar permite añadir un resultado a la biblioteca personal de Google Académico y consultarlo posteriormente."
+},
+{
+q:"Según la caracterización atribuida a Orantes en el material trabajado, ¿cómo se describe la investigación?",
+o:["Como una actividad improvisada que no requiere preparación.","Como un proceso acumulativo, de largo plazo, social y que requiere destrezas preliminares y metodológicas.","Como una actividad exclusivamente individual y espontánea.","Como una tarea que termina con la formulación de una pregunta."],
+a:1,e:"La caracterización estudiada presenta la investigación como un proceso progresivo que requiere preparación, desarrollo de habilidades y aplicación de procedimientos metodológicos."
+},
+{
+q:"¿Qué tipo de conocimiento se caracteriza por ser sistemático y buscar explicaciones fundamentadas y verificables?",
+o:["Conocimiento empírico.","Conocimiento religioso.","Conocimiento científico.","Conocimiento basado exclusivamente en opiniones."],
+a:2,e:"El conocimiento científico utiliza procedimientos sistemáticos y evidencias para construir explicaciones que puedan examinarse y contrastarse."
+},
+{
+q:"¿Qué tipo de investigación se relaciona con diseños etnográficos, fenomenológicos, biográficos e investigación-acción?",
+o:["Investigación exclusivamente experimental.","Investigación cualitativa.","Investigación exclusivamente estadística.","Investigación de laboratorio cuantitativa."],
+a:1,e:"Estos diseños se asocian principalmente con la investigación cualitativa, que busca comprender experiencias, significados, prácticas y contextos sociales."
+},
+{
+q:"¿Qué filósofo distinguió diferentes grados o niveles del conocimiento, como la opinión y el conocimiento inteligible?",
+o:["Aristóteles.","Platón.","René Descartes.","Auguste Comte."],
+a:1,e:"Platón desarrolló una distinción entre formas de conocimiento vinculadas al mundo sensible y al mundo inteligible, incluyendo la opinión y el conocimiento racional."
+},
+{
+q:"¿Qué variable puede intervenir en la relación entre una variable independiente y una dependiente?",
+o:["Variable interviniente.","Variable bibliográfica.","Variable documental.","Variable de referencia."],
+a:0,e:"La variable interviniente puede influir en la relación entre la variable independiente y la dependiente, por lo que debe considerarse en el análisis."
+},
+{
+q:"¿Qué es la población en una investigación?",
+o:["Un grupo seleccionado al azar necesariamente.","El conjunto de elementos o sujetos que comparten las características de interés del estudio.","Únicamente las personas que contestan una encuesta.","El grupo de investigadores responsables del proyecto."],
+a:1,e:"La población es el universo de elementos o sujetos sobre el cual se pretende estudiar una característica o fenómeno."
+},
+{
+q:"¿Qué es una muestra dentro de una investigación?",
+o:["El conjunto completo de todos los elementos del universo.","Un subconjunto de la población seleccionado para participar en el estudio.","Una hipótesis de investigación.","El instrumento utilizado para entrevistar."],
+a:1,e:"La muestra es una parte de la población que se selecciona para obtener información y desarrollar el estudio."
+},
+{
+q:"¿Qué caracteriza al muestreo no probabilístico?",
+o:["Todos los elementos tienen necesariamente la misma probabilidad de selección.","La selección depende de criterios o decisiones del investigador y no de una selección aleatoria conocida.","Se utiliza exclusivamente en censos.","No permite seleccionar participantes."],
+a:1,e:"En el muestreo no probabilístico la selección se realiza mediante criterios como conveniencia, juicio o características específicas, sin garantizar probabilidades conocidas para todos los elementos."
+},
+{
+q:"¿Qué es Mendeley?",
+o:["Un programa exclusivo para elaborar gráficos estadísticos.","Un gestor bibliográfico que permite organizar referencias y documentos académicos.","Una base de datos de información meteorológica.","Un sistema para realizar encuestas presenciales."],
+a:1,e:"Mendeley es una herramienta de gestión bibliográfica que ayuda a organizar documentos, almacenar referencias y elaborar citas y bibliografías."
+},
+{
+q:"¿Cuál de los siguientes ejemplos corresponde a una variable ordinal?",
+o:["Temperatura medida en grados Celsius.","Nivel educativo.","Número de hijos.","Edad expresada en años."],
+a:1,e:"El nivel educativo puede organizarse en categorías con un orden, por ejemplo: primaria, secundaria y educación superior. Por eso es una variable ordinal."
+},
+{
+q:"¿Cuál es la función de las palabras clave en un artículo científico?",
+o:["Reemplazar el resumen del artículo.","Describir su contenido y facilitar su indexación y recuperación en búsquedas.","Presentar las conclusiones del estudio.","Evitar la utilización de referencias bibliográficas."],
+a:1,e:"Las palabras clave representan los temas principales del documento y ayudan a que pueda localizarse en sistemas de búsqueda e indexación."
+},
+{
+q:"¿Qué es un tesauro en el contexto de la investigación y recuperación de información?",
+o:["Una lista desordenada de opiniones.","Una lista estructurada y controlada de términos relacionados para organizar y recuperar información.","Un instrumento exclusivo para medir variables cuantitativas.","Un programa para calcular promedios."],
+a:1,e:"Un tesauro organiza términos controlados y sus relaciones, lo que facilita la búsqueda, clasificación y análisis temático de documentos."
+},
+{
+q:"¿Qué caracteriza a una escala tipo Likert?",
+o:["Presenta categorías ordenadas de respuesta que expresan grados de acuerdo o desacuerdo.","Registra exclusivamente nombres y apellidos.","Solo permite respuestas numéricas abiertas.","Mide únicamente la edad de los participantes."],
+a:0,e:"Una escala Likert utiliza categorías ordenadas, como totalmente de acuerdo, de acuerdo, ni de acuerdo ni en desacuerdo, en desacuerdo y totalmente en desacuerdo."
+},
+{
+q:"Según Cerda (1998), ¿qué afirmación se plantea sobre el marco teórico en la investigación científica?",
+o:["Es imposible concebir una investigación científica sin la presencia de un marco teórico.","Es imposible concebir una investigación científica con la presencia de un marco teórico.","Es posible concebir una investigación científica sin la presencia de un marco teórico.","El marco teórico solo se utiliza al finalizar la investigación."],
+a:0,e:"La afirmación trabajada atribuye a Cerda (1998) la importancia fundamental del marco teórico para sustentar una investigación científica."
+},
+{
+q:"¿Cuáles son dos criterios lógicos para formular los objetivos de investigación, según el material trabajado?",
+o:["Orden metodológico y ordenamiento lógico.","Orden alfabético y orden cronológico de las referencias.","Orden económico y orden administrativo.","Orden estadístico y orden geográfico."],
+a:0,e:"Los criterios registrados en la pregunta son el orden metodológico y el ordenamiento lógico de los objetivos."
+},
+{
+q:"En una investigación sobre nivel socioeconómico, ¿cuál de estos indicadores no corresponde normalmente a la medición de esa variable?",
+o:["Nivel de ingresos.","Nivel educativo.","Ocupación.","Temperatura ambiental."],
+a:3,e:"La temperatura ambiental no es un indicador habitual del nivel socioeconómico. Los ingresos, la educación y la ocupación sí pueden utilizarse para caracterizarlo."
+},
+{
+q:"¿Cómo se denominan los diseños cuantitativos que estudian los fenómenos en un solo momento o en varios momentos a través del tiempo?",
+o:["Exploratorios y explicativos.","Transversales y longitudinales.","Etnográficos y fenomenológicos.","Biográficos y documentales."],
+a:1,e:"Los diseños transversales recogen datos en un momento determinado; los longitudinales realizan observaciones en distintos momentos."
+},
+{
+q:"¿Cuál de los siguientes es un instrumento utilizado para recoger información en una investigación mediante preguntas estructuradas?",
+o:["Cuestionario.","Hipótesis.","Variable independiente.","Marco teórico."],
+a:0,e:"El cuestionario es un instrumento que contiene preguntas organizadas para recoger información de los participantes."
+},
+{
+q:"En el proceso editorial de una revista científica, ¿quién suele realizar la primera revisión de un manuscrito recibido?",
+o:["El editor de la revista.","Cualquier lector de la revista.","El autor del artículo de forma independiente.","Un estudiante seleccionado al azar."],
+a:0,e:"En el proceso editorial, el editor realiza una revisión inicial para valorar si el manuscrito cumple los requisitos básicos y se ajusta al alcance de la revista. Luego puede enviarlo a evaluación por pares."
+}
+];
+
+let preguntas=[];
+let indice=0;
+let puntuacion=0;
+let historial=[];
+let respondido=false;
+
+function mezclar(lista){
+ const copia=[...lista];
+ for(let i=copia.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [copia[i],copia[j]]=[copia[j],copia[i]];
+ }
+ return copia;
+}
+
+function iniciar(){
+ preguntas=mezclar(banco).map(p=>({
+  ...p,
+  opciones:mezclar(p.o.map((texto,i)=>({texto,correcta:i===p.a})))
+ }));
+ indice=0;
+ puntuacion=0;
+ historial=[];
+ respondido=false;
+ document.getElementById("inicio").classList.add("hidden");
+ document.getElementById("resultado").classList.add("hidden");
+ document.getElementById("juego").classList.remove("hidden");
+ document.getElementById("revision").classList.add("hidden");
+ mostrarPregunta();
+}
+
+function mostrarPregunta(){
+ respondido=false;
+ const p=preguntas[indice];
+ document.getElementById("contador").textContent=`Pregunta ${indice+1} de ${preguntas.length}`;
+ document.getElementById("aciertos").textContent=`Aciertos: ${puntuacion}`;
+ document.getElementById("barra").style.width=`${(indice/preguntas.length)*100}%`;
+ document.getElementById("pregunta").textContent=p.q;
+ const cont=document.getElementById("opciones");
+ cont.innerHTML="";
+ document.getElementById("feedback").className="feedback";
+ document.getElementById("feedback").textContent="";
+ p.opciones.forEach((op,i)=>{
+  const b=document.createElement("button");
+  b.className="option";
+  b.textContent=`${String.fromCharCode(97+i)}. ${op.texto}`;
+  b.onclick=()=>responder(i);
+  cont.appendChild(b);
+ });
+ const sig=document.getElementById("siguiente");
+ sig.disabled=true;
+ sig.textContent=indice===preguntas.length-1?"Ver resultados":"Siguiente pregunta";
+}
+
+function responder(seleccion){
+ if(respondido)return;
+ respondido=true;
+ const p=preguntas[indice];
+ const botones=document.querySelectorAll(".option");
+ const correcta=p.opciones.findIndex(x=>x.correcta);
+ const acerto=p.opciones[seleccion].correcta;
+ botones.forEach((b,i)=>{
+  b.disabled=true;
+  if(p.opciones[i].correcta)b.classList.add("correct");
+  else if(i===seleccion)b.classList.add("incorrect");
+ });
+ if(acerto)puntuacion++;
+ historial.push({
+  pregunta:p.q,
+  seleccion:p.opciones[seleccion].texto,
+  correcta:p.opciones[correcta].texto,
+  acerto,
+  explicacion:p.e
+ });
+ const fb=document.getElementById("feedback");
+ fb.className="feedback "+(acerto?"correct":"incorrect");
+ fb.innerHTML=`<strong>${acerto?"¡Respuesta correcta!":"Respuesta incorrecta."}</strong><br><strong>Respuesta correcta:</strong> ${escapeHTML(p.opciones[correcta].texto)}<br><strong>Explicación:</strong> ${escapeHTML(p.e)}`;
+ document.getElementById("aciertos").textContent=`Aciertos: ${puntuacion}`;
+ document.getElementById("siguiente").disabled=false;
+ document.getElementById("barra").style.width=`${((indice+1)/preguntas.length)*100}%`;
+}
+
+function avanzar(){
+ if(!respondido)return;
+ if(indice<preguntas.length-1){
+  indice++;
+  mostrarPregunta();
+ }else{
+  finalizar();
+ }
+}
+
+function confirmarSalida(){
+ if(!confirm("¿Deseas finalizar el intento? Las preguntas no respondidas se considerarán incorrectas."))return;
+ while(historial.length<preguntas.length){
+  const p=preguntas[historial.length];
+  const correcta=p.opciones.find(x=>x.correcta).texto;
+  historial.push({
+   pregunta:p.q,
+   seleccion:"No respondida",
+   correcta,
+   acerto:false,
+   explicacion:p.e
+  });
+ }
+ finalizar();
+}
+
+function finalizar(){
+ document.getElementById("juego").classList.add("hidden");
+ document.getElementById("resultado").classList.remove("hidden");
+ const porcentaje=Math.round((puntuacion/preguntas.length)*100);
+ const nota=(puntuacion/preguntas.length*10).toFixed(2);
+ document.getElementById("nota").textContent=`${nota}/10`;
+ document.getElementById("mensaje").textContent=
+  porcentaje>=90?"¡Excelente dominio de los contenidos!":
+  porcentaje>=70?"Buen resultado. Continúa reforzando tus conocimientos.":
+  porcentaje>=50?"Vas avanzando. Repasa las explicaciones de tus errores.":
+  "Necesitas reforzar los contenidos y volver a practicar.";
+ document.getElementById("resumen").textContent=
+  `Respuestas correctas: ${puntuacion} de ${preguntas.length} | Incorrectas: ${preguntas.length-puntuacion} | Porcentaje: ${porcentaje}%`;
+ document.getElementById("revision").classList.add("hidden");
+}
+
+function mostrarRevision(){
+ const cont=document.getElementById("revision");
+ cont.innerHTML="<h3>Revisión de respuestas</h3>";
+ historial.forEach((r,i)=>{
+  const div=document.createElement("div");
+  div.className="review-item";
+  const estado=r.acerto?
+   '<span class="good">Correcta</span>':
+   '<span class="bad">Incorrecta</span>';
+  div.innerHTML=`<strong>${i+1}. ${escapeHTML(r.pregunta)}</strong><br>${estado}<br><strong>Tu respuesta:</strong> ${escapeHTML(r.seleccion)}<br><strong>Respuesta correcta:</strong> ${escapeHTML(r.correcta)}<br><strong>Explicación:</strong> ${escapeHTML(r.explicacion)}`;
+  cont.appendChild(div);
+ });
+ cont.classList.remove("hidden");
+ cont.scrollIntoView({behavior:"smooth"});
+}
+
+function escapeHTML(texto){
+ return String(texto).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+</script>
+</body>
+</html>
